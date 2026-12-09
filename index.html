@@ -106,7 +106,7 @@ h1.brand{font-size:32px;font-weight:700;letter-spacing:-.02em;margin:6px 0 16px;
   </div>
   <div class="lhw">
     <div class="band" id="band"></div>
-    <div class="scale"><span>0 Punkte</span><span id="scmax"></span></div>
+    <div class="scale"><span id="scmax"></span><span>0 Punkte</span></div>
     <div class="lh"><span>Punkte → Note</span><button type="button" class="txtb" data-copy="key">Kopieren</button></div>
     <div class="card"><div class="keys" id="keys"></div></div>
     <p class="note">Genau auf der Grenze zählt die bessere Note. Ohne Gewähr.</p>
@@ -263,7 +263,7 @@ function renderKey(){
   const m=$('#max');if(document.activeElement!==m)m.value=fmtM();
   $('#ds').textContent=summary();$('#half2').checked=!!S.half;
   const d=st(),cnt=x=>Math.round((x.hi-x.lo)/d)+1,units=R.reduce((a,x)=>a+cnt(x),0),seg=[];
-  for(const x of R.slice().reverse()){const w=whole(x.g),l=seg[seg.length-1];if(l&&l.w===w)l.c+=cnt(x);else seg.push({w,c:cnt(x)})}
+  for(const x of R){const w=whole(x.g),l=seg[seg.length-1];if(l&&l.w===w)l.c+=cnt(x);else seg.push({w,c:cnt(x)})}
   $('#band').innerHTML=seg.map(x=>{const pc=x.c/units*100;return `<div class="g${x.w}" style="width:${pc}%">${pc>5?x.w:''}</div>`}).join('');
   $('#scmax').textContent=fmtM()+' Punkte';
   $('#keys').innerHTML=R.map(x=>`<div class="kr"><span>${range(x)}</span><b class="pl g${whole(x.g)}">${fmtG(x.g)}</b></div>`).join('');
