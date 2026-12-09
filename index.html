@@ -203,12 +203,12 @@ const MODEN=[['ganz','Ganze Noten','1, 2, 3'],['tendenz','Tendenzen','1, 1−, 2
 const VERF=[['linear','Linear','6 − 5 · Punkte ÷ Max'],['knick','Mit Knick','Note 4 ab x %'],['prozent','Prozentgrenzen','z. B. IHK']];
 const WORDS=['','sehr gut','gut','befriedigend','ausreichend','mangelhaft','ungenügend'];
 const IHK=[92,81,67,50,30];
-const KEYDEF={max:66,half:true,mode:'viertel',verf:'linear',knick:50,top:'',sock:''};
+const KEYDEF={max:40,half:true,mode:'viertel',verf:'linear',knick:50,top:'',sock:''};
 const DEF={...KEYDEF,pct:IHK.slice(),list:'61 54,5 47 38 66 29,5\n51 44 58 33 49,5 40\n62 21 55 46 36,5 52\n59 42 27 48 63 50',na:'Klassenarbeiten',nb:'Mündlich und Sonstiges',ga:'2 3- 2+ 1-',gb:'2 2 1 3+',wa:50,tv:'0.25'};
 const S={...DEF,pct:IHK.slice()};
 try{const o=JSON.parse(localStorage.getItem('notenrechner.v1')||'null');if(o&&typeof o==='object')Object.assign(S,o)}catch(e){}
 if(!Array.isArray(S.pct)||S.pct.length!==5)S.pct=IHK.slice();
-if(!STEPS[S.mode])S.mode='viertel';if(!VERF.some(v=>v[0]===S.verf))S.verf='linear';if(!(S.max>0))S.max=66;
+if(!STEPS[S.mode])S.mode='viertel';if(!VERF.some(v=>v[0]===S.verf))S.verf='linear';S.max=40;
 const save=()=>{try{localStorage.setItem('notenrechner.v1',JSON.stringify(S))}catch(e){}};
 const num=v=>{const n=parseFloat(String(v??'').trim().replace(',','.'));return Number.isFinite(n)?n:NaN};
 const de=(n,d)=>n.toFixed(d).replace('.',',');
