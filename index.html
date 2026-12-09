@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Notenrechner</title>
+<meta name="claude:search" content="Ein werbefreier Notenrechner für Lehrkräfte. Man gibt die maximale Punktzahl ein und sieht sofort den Punkte-Noten-Schlüssel (linear, mit Knick oder nach Prozentgrenzen wie IHK) in ganzen, halben, Drittel-, Viertel- oder Zehntelnoten oder mit Tendenzen. Dazu Notenspiegel und gewichteter Notenschnitt. Jede Note hat ihre Farbe, von Königsblau bis Rot, als farbige Plakette und Farbband. Als Web-App für den Home-Bildschirm.">
+<meta name="theme-color" content="#1d3fc4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Notenrechner">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<style>
+/* VOICE everyday tool, clear and friendly
+   IDEA a grade scale: every grade has its own colour, from royal blue (1) to red (6)
+   PICTURE the colour band of the whole key plus coloured grade plaques in the list
+   COLOUR pale blue-white ground, royal blue accent, blue-to-red grade ramp
+   TYPE system SF Pro (fallback Inter)
+   LAYOUT phone: title, max-points card, band, list, tab bar; Mac: card left, list right */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fb,#0b0f1e);--card:light-dark(#fff,#161c33);--sep:light-dark(#e0e5f4,#28304f);--ink:light-dark(#111a36,#eef1ff);--mut:light-dark(#5d6683,#97a1c4);--blue:light-dark(#1d3fc4,#7d99ff);--soft:light-dark(#eef2ff,#1c2547);--or:light-dark(#1d3fc4,#7d99ff);--ort:light-dark(#1d3fc4,#9db2ff);--red:light-dark(#d70015,#ff6961)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.app{max-width:1100px;margin:0 auto;min-height:100%;padding:calc(env(safe-area-inset-top,0px) + 12px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 96px) max(16px,env(safe-area-inset-left,0px))}
+.view{max-width:520px;margin:0 auto}
+h1{font-size:34px;font-weight:700;letter-spacing:-.02em;margin:8px 4px 14px;line-height:1.1}
+.cap{font-size:13px;color:var(--mut);margin:18px 16px 6px}
+.card{background:var(--card);border-radius:14px;overflow:hidden}
+.li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;padding:8px 16px;position:relative}
+.li+.li::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+.note{font-size:13px;color:var(--mut);margin:8px 16px 0}
+</style>
+<div class="app">
+
+<style>
+h1.brand{font-size:32px;font-weight:700;letter-spacing:-.02em;margin:6px 0 16px;padding-bottom:10px;border-bottom:4px solid var(--blue)}
+.maxc{border:1.5px solid var(--blue);border-radius:16px;background:var(--card);padding:14px 16px}
+.mrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mrow label{font-weight:600;font-size:17px;white-space:nowrap}
+.stp{display:flex;align-items:center;gap:6px}
+.stp button{width:44px;height:44px;border-radius:50%;border:0;background:var(--soft);color:var(--blue);font-size:24px;line-height:1;cursor:pointer}
+.stp button:active{filter:brightness(.92)}
+#max{width:3.2em;text-align:center;font-size:40px;font-weight:600;border:0;background:transparent;color:var(--ink);outline:none;font-variant-numeric:tabular-nums;padding:0}
+.maxc .li{padding:10px 0 0;min-height:0}
+.maxc .li::before{display:none}
+.ds{font-size:14px;color:var(--mut);margin:10px 2px 0}
+.ds a{color:var(--blue);text-decoration:none}
+.band{display:flex;height:34px;border-radius:10px;overflow:hidden;margin:18px 0 4px}
+.band div{display:grid;place-items:center;font-weight:700;font-size:14px;border-right:2px solid var(--bg)}
+.band div:last-child{border-right:0}
+.scale{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin:0 2px}
+.lh{display:flex;align-items:center;justify-content:space-between;margin:14px 4px 6px}
+.lh span{font-size:13px;color:var(--mut)}
+.txtb{background:none;border:0;color:var(--blue);font-size:15px;cursor:pointer;min-height:44px;padding:0 4px;font-weight:500}
+.keys{columns:2;column-gap:0;padding:2px 0}
+.kr{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;break-inside:avoid;border-bottom:.5px solid var(--sep);font-variant-numeric:tabular-nums}
+.kr span{white-space:nowrap;font-size:15px}
+.pl{white-space:nowrap;font-weight:700;font-size:15px;border-radius:8px;padding:3px 0;min-width:3.4em;text-align:center}
+.keys .kr:nth-child(odd){border-right:.5px solid var(--sep)}
+.g1{background:#1d3fc4;color:#fff}.g2{background:#4d71e8;color:#fff}.g3{background:#93aaf3;color:#0f1a3d}.g4{background:#cbd7fb;color:#0f1a3d}.g5{background:#f5a1a9;color:#3d0b12}.g6{background:#d62839;color:#fff}
+@media(min-width:900px){
+ #v-schluessel{max-width:none;display:grid;grid-template-columns:360px minmax(0,1fr);gap:0 40px;align-items:start}
+ #v-schluessel .lhw{grid-column:2;grid-row:1/span 2}
+ .keys{columns:3}
+ .keys .kr:nth-child(odd){border-right:0}
+}
+</style>
+<main class="view" id="v-schluessel">
+  <div>
+    <h1 class="brand">Notenrechner</h1>
+    <div class="maxc">
+      <div class="mrow"><label for="max">Max. Punkte</label>
+        <div class="stp"><button type="button" data-inc="-1" aria-label="Höchstpunktzahl verringern">−</button><input id="max" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done"><button type="button" data-inc="1" aria-label="Höchstpunktzahl erhöhen">+</button></div>
+      </div>
+      <label class="li"><span>Halbe Punkte zählen</span><input type="checkbox" class="sw" id="half2"></label>
+    </div>
+    <p class="ds"><span id="ds"></span> · <a href="#einst">ändern</a></p>
+  </div>
+  <div class="lhw">
+    <div class="band" id="band"></div>
+    <div class="scale"><span>0 Punkte</span><span id="scmax"></span></div>
+    <div class="lh"><span>Punkte → Note</span><button type="button" class="txtb" data-copy="key">Kopieren</button></div>
+    <div class="card"><div class="keys" id="keys"></div></div>
+    <p class="note">Genau auf der Grenze zählt die bessere Note. Ohne Gewähr.</p>
+  </div>
+</main>
+
+<style>
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fig{background:var(--card);border-radius:14px;padding:12px 14px}
+.fig small{display:block;font-size:13px;color:var(--mut)}
+.fig b{font-size:30px;font-weight:300;font-variant-numeric:tabular-nums}
+.fig.main b{color:var(--ort);font-weight:400}
+textarea,.inp{width:100%;background:transparent;border:0;font-size:16px;padding:12px 16px;resize:vertical;outline:none;font-variant-numeric:tabular-nums}
+.bar{display:grid;grid-template-columns:7.2em minmax(0,1fr) 1.8em;align-items:center;gap:10px}
+.bar .t{height:10px;border-radius:5px;background:var(--sep);overflow:hidden}
+.bar .t i{display:block;height:100%;border-radius:5px;transition:width .3s}
+.bar em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.bar span{white-space:nowrap;font-size:15px}
+.res .li span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.res .li b{color:var(--ort);font-weight:600;min-width:2.6em;text-align:right;display:inline-block}
+.warn{color:var(--red);font-size:14px;margin:8px 16px 0}
+</style>
+<section class="view" id="v-spiegel" hidden>
+  <h1>Notenspiegel</h1>
+  <div class="figs">
+    <div class="fig main"><small>Schnitt</small><b id="sp-avg">–</b></div>
+    <div class="fig"><small>Arbeiten</small><b id="sp-n">0</b></div>
+    <div class="fig"><small>Ø Punkte</small><b id="sp-pts">–</b></div>
+    <div class="fig"><small>Note 5 und 6</small><b id="sp-low">–</b></div>
+  </div>
+  <p class="cap">Punkte der Klasse</p>
+  <div class="card"><textarea id="list" rows="5" spellcheck="false" aria-label="Punkte der Klasse"></textarea></div>
+  <p class="note">Zahlen mit Leerzeichen trennen. Mit Namen: eine Zeile pro Kind, z. B. „Mia 52,5“. Vorausgefüllt mit Beispielwerten. Schlüssel: <span id="sp-key"></span></p>
+  <p class="warn" id="sp-warn" hidden></p>
+  <p class="cap">Verteilung (ganze Noten)</p>
+  <div class="card" id="bars"></div>
+  <div class="lh"><span>Einzelergebnisse</span><button type="button" class="txtb" data-copy="spiegel">Kopieren</button></div>
+  <div class="card res" id="sp-list"></div>
+</section>
+
+<section class="view" id="v-schnitt" hidden>
+  <h1>Notenschnitt</h1>
+  <div class="fig main" style="text-align:center;padding:18px"><small>Gesamtnote</small><b id="res" style="font-size:72px;font-weight:300;line-height:1.1">–</b><small id="res-r"></small></div>
+  <p class="cap"><input class="inp" id="na" aria-label="Name der ersten Gruppe" style="padding:0;font-size:13px;color:var(--mut)"></p>
+  <div class="card"><textarea id="ga" rows="2" spellcheck="false" aria-label="Noten der ersten Gruppe"></textarea><div class="li"><span>Durchschnitt</span><span id="av-a">–</span></div></div>
+  <p class="cap"><input class="inp" id="nb" aria-label="Name der zweiten Gruppe" style="padding:0;font-size:13px;color:var(--mut)"></p>
+  <div class="card"><textarea id="gb" rows="2" spellcheck="false" aria-label="Noten der zweiten Gruppe"></textarea><div class="li"><span>Durchschnitt</span><span id="av-b">–</span></div></div>
+  <p class="cap">Gewichtung</p>
+  <div class="card"><div class="li"><input type="range" id="wa" min="0" max="100" step="5" style="width:100%;accent-color:var(--or)" aria-label="Gewichtung"></div><div class="li"><span id="wl-a"></span><span id="wl-b"></span></div></div>
+  <p class="note">Noten mit Leerzeichen trennen, z. B. 2 3- 2,5 1+. Vorausgefüllt mit Beispielwerten. Wie viel + und − zählen, stellst du in den Einstellungen ein.</p>
+  <p class="warn" id="sn-warn" hidden></p>
+</section>
+
+<style>
+.opt{cursor:pointer}
+.opt input{position:absolute;opacity:0;pointer-events:none}
+.opt .ck{width:18px;height:18px;color:var(--or);visibility:hidden;flex:none}
+.opt input:checked~.ck{visibility:visible}
+.opt input:focus-visible~span{outline:2px solid var(--or)}
+.opt small{color:var(--mut);font-size:14px;margin-left:6px}
+.sw{appearance:none;width:51px;height:31px;border-radius:31px;background:var(--sep);position:relative;cursor:pointer;margin:0;flex:none;transition:background .2s}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.25);transition:transform .2s}
+.sw:checked{background:var(--blue)}.sw:checked::after{transform:translateX(20px)}
+.num{width:6em;text-align:right;background:transparent;border:0;font-size:16px;color:var(--ort);outline:none;min-height:40px}
+.num::placeholder{color:var(--mut)}
+select.num{width:auto}
+.danger{color:var(--red);background:none;border:0;width:100%;text-align:left;cursor:pointer;font-size:16px}
+</style>
+<section class="view" id="v-einst" hidden>
+  <h1>Einstellungen</h1>
+  <div class="card"><label class="li"><span>Halbe Punkte zählen</span><input type="checkbox" class="sw" id="half"></label></div>
+  <p class="cap">Noten vergeben als</p>
+  <div class="card" id="modes"></div>
+  <p class="cap">Verfahren</p>
+  <div class="card" id="verfs"></div>
+  <div id="kn"><p class="cap">Knick</p><div class="card"><label class="li"><span>Note 4 ab</span><span><input class="num" id="knick" inputmode="decimal"> %</span></label></div><p class="note" id="knickpts"></p></div>
+  <div id="pz"><p class="cap">Prozentgrenzen</p><div class="card" id="pcts"></div><div class="card" style="margin-top:10px"><button type="button" class="li txtb" data-preset="ihk" style="width:100%">IHK-Grenzen einsetzen</button></div></div>
+  <div id="erw"><p class="cap">Spitze und Sockel</p><div class="card">
+    <label class="li"><span>Note 1 ab</span><span><input class="num" id="top" inputmode="decimal" placeholder="Maximum"> P.</span></label>
+    <label class="li"><span>Note 6 bis</span><span><input class="num" id="sock" inputmode="decimal" placeholder="kein"> P.</span></label>
+  </div><p class="note">Leer lassen für den normalen Schlüssel.</p></div>
+  <p class="warn" id="warn" hidden></p>
+  <p class="cap">Notenschnitt</p>
+  <div class="card"><label class="li"><span>Plus und Minus zählen</span><select class="num" id="tv"><option value="0.25">± 0,25</option><option value="0.33">± 0,33</option><option value="0.5">± 0,5</option></select></label></div>
+  <p class="cap">&nbsp;</p>
+  <div class="card"><div class="li"><button type="button" class="danger" data-reset>Schlüssel zurücksetzen</button></div></div>
+  <p class="note">Alle Eingaben bleiben nur auf diesem Gerät. Keine Werbung, kein Tracking.</p>
+</section>
+
+<style>
+.tabbar{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:4px;padding:6px 8px calc(env(safe-area-inset-bottom,0px) + 6px);background:light-dark(rgba(249,249,249,.94),rgba(22,22,24,.94));border-top:.5px solid var(--sep);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);z-index:5}
+.tabbar a{flex:1;max-width:120px;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--mut);text-decoration:none;font-size:11px;padding:4px 0;min-height:48px}
+.tabbar svg{width:26px;height:26px}
+.tabbar a[aria-current=page]{color:var(--ort)}
+</style>
+</div>
+<nav class="tabbar" aria-label="Bereiche">
+  <a href="#schluessel" id="t-schluessel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Schlüssel</a>
+  <a href="#spiegel" id="t-spiegel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 20V12M10 20V6M15 20v-9M20 20v-5"/></svg>Spiegel</a>
+  <a href="#schnitt" id="t-schnitt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><path d="M6 18 18 6"/></svg>Schnitt</a>
+  <a href="#einst" id="t-einst"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Einstellungen</a>
+</nav>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const STEPS={ganz:1,tendenz:3,halb:2,drittel:3,viertel:4,zehntel:10};
+const MODEN=[['ganz','Ganze Noten','1, 2, 3'],['tendenz','Tendenzen','1, 1−, 2+'],['halb','Halbe Noten','1; 1,5'],['drittel','Drittelnoten','1,33; 1,67'],['viertel','Viertelnoten','1,25; 1,5'],['zehntel','Zehntelnoten','1,1; 1,2']];
+const VERF=[['linear','Linear','6 − 5 · Punkte ÷ Max'],['knick','Mit Knick','Note 4 ab x %'],['prozent','Prozentgrenzen','z. B. IHK']];
+const WORDS=['','sehr gut','gut','befriedigend','ausreichend','mangelhaft','ungenügend'];
+const IHK=[92,81,67,50,30];
+const KEYDEF={max:66,half:true,mode:'viertel',verf:'linear',knick:50,top:'',sock:''};
+const DEF={...KEYDEF,pct:IHK.slice(),list:'61 54,5 47 38 66 29,5\n51 44 58 33 49,5 40\n62 21 55 46 36,5 52\n59 42 27 48 63 50',na:'Klassenarbeiten',nb:'Mündlich und Sonstiges',ga:'2 3- 2+ 1-',gb:'2 2 1 3+',wa:50,tv:'0.25'};
+const S={...DEF,pct:IHK.slice()};
+try{const o=JSON.parse(localStorage.getItem('notenrechner.v1')||'null');if(o&&typeof o==='object')Object.assign(S,o)}catch(e){}
+if(!Array.isArray(S.pct)||S.pct.length!==5)S.pct=IHK.slice();
+if(!STEPS[S.mode])S.mode='viertel';if(!VERF.some(v=>v[0]===S.verf))S.verf='linear';if(!(S.max>0))S.max=66;
+const save=()=>{try{localStorage.setItem('notenrechner.v1',JSON.stringify(S))}catch(e){}};
+const num=v=>{const n=parseFloat(String(v??'').trim().replace(',','.'));return Number.isFinite(n)?n:NaN};
+const de=(n,d)=>n.toFixed(d).replace('.',',');
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const st=()=>S.half?.5:1;
+const rnd=(r,s)=>Math.min(6,Math.max(1,Math.ceil(r*s-.5-1e-7)/s));
+const whole=v=>Math.min(6,Math.max(1,Math.ceil(v-.5-1e-7)));
+const fmtP=p=>{const r=Math.round(p*100)/100;if(S.half&&Number.isInteger(r*2))return de(r,1);return String(r).replace('.',',')};
+function fmtG(v){
+  if(S.mode==='tendenz'){const n=Math.round(v*3),b=Math.floor(n/3),r=n%3;return r===0?String(b):r===1?b+'−':(b+1)+'+'}
+  if(Math.abs(v-Math.round(v))<1e-6)return String(Math.round(v));
+  if(S.mode==='drittel')return de(v,2);
+  if(S.mode==='viertel')return de(v,2).replace(/0$/,'');
+  return de(v,1)}
+function anchors(){
+  const s=STEPS[S.mode],h=.5/s,M=S.max;
+  if(S.verf==='prozent'){const T=S.pct.map(p=>Math.min(100,Math.max(0,num(p)||0))/100*M);
+    return [[0,6],[T[4],5+h],[T[3],4+h],[T[2],3+h],[T[1],2+h],[T[0],1+h],[M,1]].sort((a,b)=>a[0]-b[0])}
+  const top=num(S.top),sock=num(S.sock),hi=top>0&&top<M?top:M,lo=sock>0&&sock<hi?sock:0,A=[[lo,lo>0?6-h:6]];
+  if(S.verf==='knick'){const k=num(S.knick)/100*M;if(k>lo&&k<hi)A.push([k,4+h])}
+  A.push([hi,hi<M?1+h:1]);return A}
+function raw(p,A){
+  if(p<=A[0][0])return 6;if(p>=A[A.length-1][0])return 1;
+  for(let i=1;i<A.length;i++){const[a,ra]=A[i-1],[b,rb]=A[i];if(p<=b)return b>a?ra+(rb-ra)*(p-a)/(b-a):rb}
+  return 1}
+function rows(A){
+  const s=STEPS[S.mode],d=st(),n=Math.floor(S.max/d+1e-9),out=[];
+  for(let i=0;i<=n;i++){const p=+(S.max-i*d).toFixed(3),g=rnd(raw(p,A),s),l=out[out.length-1];
+    if(l&&l.g===g)l.lo=p;else out.push({g,hi:p,lo:p})}
+  return out}
+const modeName=()=>MODEN.find(m=>m[0]===S.mode)[1];
+const verfName=()=>VERF.find(v=>v[0]===S.verf)[1].toLowerCase();
+const summary=()=>`${modeName()} · ${verfName()}${S.half?' · halbe Punkte':''}`;
+const fmtM=()=>String(Math.round(S.max*100)/100).replace('.',',');
+const range=x=>x.hi===x.lo?fmtP(x.hi):`${fmtP(x.lo)} – ${fmtP(x.hi)}`;
+
+let lastRows=[];
+function renderKey(){
+  const R=rows(anchors());lastRows=R;
+  const m=$('#max');if(document.activeElement!==m)m.value=fmtM();
+  $('#ds').textContent=summary();$('#half2').checked=!!S.half;
+  const d=st(),cnt=x=>Math.round((x.hi-x.lo)/d)+1,units=R.reduce((a,x)=>a+cnt(x),0),seg=[];
+  for(const x of R.slice().reverse()){const w=whole(x.g),l=seg[seg.length-1];if(l&&l.w===w)l.c+=cnt(x);else seg.push({w,c:cnt(x)})}
+  $('#band').innerHTML=seg.map(x=>{const pc=x.c/units*100;return `<div class="g${x.w}" style="width:${pc}%">${pc>5?x.w:''}</div>`}).join('');
+  $('#scmax').textContent=fmtM()+' Punkte';
+  $('#keys').innerHTML=R.map(x=>`<div class="kr"><span>${range(x)}</span><b class="pl g${whole(x.g)}">${fmtG(x.g)}</b></div>`).join('');
+}
+function parseList(t){
+  const res=[];
+  for(const line of String(t).split('\n')){const L=line.trim();if(!L)continue;
+    if(/[A-Za-zÄÖÜäöüß]/.test(L)){const m=L.match(/^(.*?)[\s:;=\t-]*(\d+(?:[.,]\d+)?)\s*$/);if(m)res.push({n:m[1].trim(),p:num(m[2])})}
+    else for(const tok of L.split(/[\s;]+/)){const v=num(tok);if(!isNaN(v))res.push({n:'',p:v})}}
+  return res}
+let spText='';
+function renderSpiegel(){
+  const A=anchors(),s=STEPS[S.mode],L=parseList(S.list),cnt=[0,0,0,0,0,0,0];let sw=0,sp=0,over=0;
+  const items=L.map((x,i)=>{const bad=x.p>S.max;if(bad)over++;const pc=Math.min(x.p,S.max),rw=raw(pc,A),w=rnd(rw,1),g=rnd(rw,s);cnt[w]++;sw+=w;sp+=x.p;
+    return `<div class="li"><span>${x.n?esc(x.n):'Nr. '+(i+1)}</span><span${bad?' style="color:var(--red)"':''}>${esc(fmtP(x.p))} P. · ${de(pc/S.max*100,0)} % <b>${esc(fmtG(g))}</b></span></div>`}).join('');
+  const n=L.length,mx=Math.max(1,...cnt.slice(1));
+  $('#sp-n').textContent=n;$('#sp-avg').textContent=n?de(sw/n,2):'–';$('#sp-pts').textContent=n?de(sp/n,1):'–';$('#sp-low').textContent=n?cnt[5]+cnt[6]:'–';
+  $('#bars').innerHTML=[1,2,3,4,5,6].map(k=>`<div class="li bar"><span>${k} ${WORDS[k]}</span><span class="t"><i class="g${k}" style="width:${cnt[k]/mx*100}%"></i></span><em>${cnt[k]}</em></div>`).join('');
+  $('#sp-list').innerHTML=items||'<div class="li"><span style="color:var(--mut)">Noch keine Punkte eingetragen.</span></div>';
+  $('#sp-key').textContent=`${fmtM()} Punkte, ${summary()}`;
+  const w=over?`${over} ${over===1?'Wert liegt':'Werte liegen'} über der Höchstpunktzahl von ${fmtP(S.max)}.`:'';
+  $('#sp-warn').textContent=w;$('#sp-warn').hidden=!w;
+  spText=`Notenspiegel (${n} Arbeiten)\n`+[1,2,3,4,5,6].map(k=>`${k}: ${cnt[k]}`).join('   ')+`\nSchnitt: ${n?de(sw/n,2):'–'}`;
+}
+function parseG(t){
+  const out=[];let bad=0;const tv=num(S.tv)||.25;
+  for(const tok of String(t).split(/[\s;]+/)){if(!tok)continue;const m=tok.match(/^([1-6](?:[.,]\d+)?)([+\-−–]?)$/);
+    if(!m){bad++;continue}let v=num(m[1]);if(m[2]==='+')v-=tv;else if(m[2])v+=tv;out.push(Math.min(6,Math.max(1,v)))}
+  return{out,bad}}
+function renderSchnitt(){
+  const a=parseG(S.ga),b=parseG(S.gb),avg=x=>x.length?x.reduce((q,v)=>q+v,0)/x.length:NaN;
+  const ma=avg(a.out),mb=avg(b.out),wa=Math.min(100,Math.max(0,num(S.wa)||0));
+  let r=NaN;
+  if(!isNaN(ma)&&!isNaN(mb))r=(wa*ma+(100-wa)*mb)/100;else if(!isNaN(ma))r=ma;else if(!isNaN(mb))r=mb;
+  $('#av-a').textContent=isNaN(ma)?'–':`${de(ma,2)} (${a.out.length})`;$('#av-b').textContent=isNaN(mb)?'–':`${de(mb,2)} (${b.out.length})`;
+  $('#wl-a').textContent=`${S.na||'Gruppe 1'} ${wa} %`;$('#wl-b').textContent=`${100-wa} % ${S.nb||'Gruppe 2'}`;
+  $('#res').textContent=isNaN(r)?'–':de(r,2);
+  const fl=Math.floor(r);
+  $('#res-r').textContent=isNaN(r)?'':Math.abs(r-fl-.5)<.005?`genau zwischen ${fl} und ${fl+1}`:`gerundet ${Math.round(r)}, ${WORDS[Math.round(r)]}`;
+  const bad=a.bad+b.bad,w=bad?`${bad} ${bad===1?'Eintrag wurde':'Einträge wurden'} nicht erkannt. Erlaubt sind Noten von 1 bis 6, auch mit + oder −.`:'';
+  $('#sn-warn').textContent=w;$('#sn-warn').hidden=!w;
+}
+function renderEinst(){
+  $('#kn').hidden=S.verf!=='knick';$('#pz').hidden=S.verf!=='prozent';$('#erw').hidden=S.verf==='prozent';
+  $('#knickpts').textContent=`Das sind ${de(num(S.knick)/100*S.max||0,1)} von ${fmtP(S.max)} Punkten.`;
+  $$('[data-pts]').forEach(el=>{el.textContent=de((num(S.pct[+el.dataset.pts])||0)/100*S.max,1)+' P.'});
+  let w='';
+  if(S.verf==='prozent'){const P=S.pct.map(num);if(P.some(isNaN)||P.some((v,i)=>i&&v>=P[i-1]))w='Die Grenzen müssen von Note 1 bis Note 5 kleiner werden.'}
+  if(S.verf==='knick'){const k=num(S.knick);if(!(k>0&&k<100))w='Gib für den Knick einen Wert zwischen 1 und 99 % ein.'}
+  $('#warn').textContent=w;$('#warn').hidden=!w;
+}
+function render(){renderKey();renderSpiegel();renderSchnitt();renderEinst()}
+
+const ck='<svg class="ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+$('#modes').innerHTML=MODEN.map(([v,t,e])=>`<label class="li opt"><input type="radio" name="mode" value="${v}"><span>${t}<small>${e}</small></span>${ck}</label>`).join('');
+$('#verfs').innerHTML=VERF.map(([v,t,e])=>`<label class="li opt"><input type="radio" name="verf" value="${v}"><span>${t}<small>${e}</small></span>${ck}</label>`).join('');
+$('#pcts').innerHTML=[0,1,2,3,4].map(i=>`<label class="li"><span>Note ${i+1} ab</span><span><small data-pts="${i}" style="color:var(--mut);margin-right:8px"></small><input class="num" id="p${i}" inputmode="decimal" style="width:4em"> %</span></label>`).join('');
+
+function fill(){
+  $('#half').checked=!!S.half;
+  $$('input[name=mode]').forEach(i=>i.checked=i.value===S.mode);$$('input[name=verf]').forEach(i=>i.checked=i.value===S.verf);
+  $('#knick').value=String(S.knick).replace('.',',');S.pct.forEach((v,i)=>$('#p'+i).value=String(v).replace('.',','));
+  $('#top').value=S.top;$('#sock').value=S.sock;
+  for(const k of['list','na','nb','ga','gb','wa'])$('#'+k).value=S[k];$('#tv').value=String(S.tv);
+}
+const TXT=['knick','top','sock','list','na','nb','ga','gb','wa'];
+document.addEventListener('input',e=>{
+  const t=e.target,id=t.id;
+  if(t.name==='mode'||t.name==='verf')S[t.name]=t.value;
+  else if(id==='half'||id==='half2'){S.half=t.checked;$('#half').checked=$('#half2').checked=S.half}
+  else if(id==='max'){const v=num(t.value);if(v>0)S.max=Math.min(1000,v);else return}
+  else if(/^p[0-4]$/.test(id))S.pct[+id[1]]=t.value;
+  else if(TXT.includes(id))S[id]=t.value;
+  else return;
+  save();render()});
+document.addEventListener('change',e=>{if(e.target.id==='tv'){S.tv=e.target.value;save();render()}});
+
+let flashT;
+function flash(b,msg){const o=b.dataset.o||b.textContent;b.dataset.o=o;b.textContent=msg;clearTimeout(flashT);flashT=setTimeout(()=>b.textContent=o,1600)}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.inc){S.max=Math.min(1000,Math.max(1,Math.round(S.max)+(+b.dataset.inc)));$('#max').value=fmtM()}
+  else   if(b.dataset.preset==='ihk'){S.pct=IHK.slice();fill()}
+  else if('reset' in b.dataset){Object.assign(S,KEYDEF);S.pct=IHK.slice();fill()}
+  else if(b.dataset.copy){
+    const text=b.dataset.copy==='key'?`Notenschlüssel: ${fmtM()} Punkte, ${summary()}\nPunkte\tNote\n`+lastRows.map(x=>`${range(x)}\t${fmtG(x.g)}`).join('\n'):spText;
+    try{navigator.clipboard.writeText(text).then(()=>flash(b,'Kopiert'),()=>flash(b,'Nicht möglich'))}catch(err){flash(b,'Nicht möglich')}
+    return}
+  else return;
+  save();render()});
+document.addEventListener('keydown',e=>{if(e.target.id==='max'&&e.key==='Enter')e.target.blur()});
+document.addEventListener('focusout',e=>{if(e.target.id==='max')renderKey()});
+const VIEWS=['schluessel','spiegel','schnitt','einst'];
+function route(){const h=location.hash.slice(1),v=VIEWS.includes(h)?h:'schluessel';
+  for(const x of VIEWS){$('#v-'+x).hidden=x!==v;$('#t-'+x).setAttribute('aria-current',x===v?'page':'false')}
+  window.scrollTo(0,0)}
+addEventListener('hashchange',route);
+fill();route();render();
+try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>
